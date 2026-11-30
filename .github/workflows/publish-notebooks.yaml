@@ -27,7 +27,7 @@ jobs:
       group: doc-exec-publish-${{ github.ref }}
       cancel-in-progress: false
     outputs:
-      published: ${{ steps.find.outputs.found }}
+      published: ${{ steps.release.outputs.published == 'true' }}
     steps:
       - name: Find the merged pull request's execute run
         id: find
@@ -88,6 +88,7 @@ jobs:
           echo "$GITHUB_SHA" > commit.txt
 
       - name: Replace the branch release
+        id: release
         if: steps.find.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,16 +96,23 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           tag="doc-exec-${BRANCH//\//-}"
-          if current=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>/dev/null) \
-            && [[ "$current" =~ ^[0-9a-f]{40}$ ]]; then
+          if current=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>lookup.err); then
+            if [[ ! "$current" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Unexpected commit for tag $tag: $current"
+              exit 1
+            fi
             status=$(gh api "repos/$GH_REPO/compare/$current...$GITHUB_SHA" --jq .status)
             if [[ "$status" != ahead && "$status" != identical ]]; then
               echo "The release holds $current, which $GITHUB_SHA does not follow; leaving it."
               exit 0
             fi
+          elif ! grep -q 'HTTP 404' lookup.err; then
+            cat lookup.err >&2
+            exit 1
           fi
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
             --title "Executed notebooks for $BRANCH" \
             --notes "Published by doc-exec for $GITHUB_SHA. Read the Docs downloads these assets." \
             executed-notebooks.zip commit.txt
+          echo "published=true" >> "$GITHUB_OUTPUT"
