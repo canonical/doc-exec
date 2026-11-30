@@ -1,0 +1,46 @@
+[project]
+name = "doc-exec"
+version = "0.1.0"
+description = "Render CI-executed Jupyter notebooks in Sphinx docs on Read the Docs"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+  "sphinx>=7.1",
+  "myst-nb>=1.1.2,<1.5",
+  "jupyter-cache>=1.0.1,<1.1",
+  "bash_kernel>=0.10",
+  "nbformat>=5",
+  "jupyter-client>=7",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "ruff>=0.8",
+  "canonical-sphinx==0.7.1",
+  "myst-parser==4.0.1",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_exec"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+markers = ["slow: builds a fresh virtual environment and downloads packages"]
+addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 99
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
