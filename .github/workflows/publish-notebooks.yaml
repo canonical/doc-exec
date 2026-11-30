@@ -1,0 +1,92 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+name: Publish notebooks
+
+on:
+  workflow_call:
+    inputs:
+      execute-workflow-file:
+        type: string
+        required: true
+      artifact-name:
+        type: string
+        default: executed-notebooks
+      wait-timeout:
+        type: number
+        default: 900
+    outputs:
+      published:
+        value: ${{ jobs.publish.outputs.published }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.find.outputs.found }}
+    steps:
+      - name: Find the merged pull request's execute run
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW: ${{ inputs.execute-workflow-file }}
+          WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+        run: |
+          pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
+            --jq 'map(select(.merged_at != null)) | .[0].number // empty')
+          if [[ -z "$pr" ]]; then
+            subject=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.commit.message | split("\n")[0]')
+            pr=$(grep -oP '#\K\d+' <<<"$subject" | tail -1 || true)
+          fi
+          if [[ -z "$pr" ]]; then
+            echo "No pull request for $GITHUB_SHA; nothing to publish."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+          deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
+          while :; do
+            run=$(gh run list --workflow "$WORKFLOW" --commit "$head" --event pull_request \
+              --limit 1 --json databaseId,status,conclusion --jq '.[0] // empty')
+            if [[ "$(jq -r '.status // empty' <<<"${run:-null}")" == completed ]]; then
+              break
+            fi
+            if (( $(date +%s) >= deadline )); then
+              echo "::error::No completed $WORKFLOW run for PR #$pr ($head) after ${WAIT_TIMEOUT}s"
+              exit 1
+            fi
+            sleep 30
+          done
+          if [[ "$(jq -r .conclusion <<<"$run")" != success ]]; then
+            echo "::error::$WORKFLOW did not succeed for PR #$pr ($head); nothing published"
+            exit 1
+          fi
+          echo "run-id=$(jq -r .databaseId <<<"$run")" >> "$GITHUB_OUTPUT"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+
+      - name: Download and package the executed notebooks
+        if: steps.find.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ steps.find.outputs.run-id }}
+          ARTIFACT: ${{ inputs.artifact-name }}
+        run: |
+          gh run download "$RUN_ID" --name "$ARTIFACT" --dir executed
+          (cd executed && zip -r -X ../executed-notebooks.zip .)
+          echo "$GITHUB_SHA" > commit.txt
+
+      - name: Replace the branch release
+        if: steps.find.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          tag="doc-exec-${BRANCH//\//-}"
+          gh release delete "$tag" --yes --cleanup-tag || true
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "Executed notebooks for $BRANCH" \
+            --notes "Published by doc-exec for $GITHUB_SHA. Read the Docs downloads these assets." \
+            executed-notebooks.zip commit.txt

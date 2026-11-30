@@ -1,0 +1,86 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+name: Execute notebooks
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        type: string
+        default: docs
+      build-command:
+        type: string
+        default: make html
+      executed-dir:
+        type: string
+        default: jupyter_execute
+      artifact-name:
+        type: string
+        default: executed-notebooks
+      ref:
+        type: string
+        default: ""
+
+jobs:
+  execute:
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Build docs and execute notebooks
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          DOC_EXEC_MODE: execute
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: eval "$BUILD_COMMAND"
+
+      - name: Stage executed notebooks
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          EXECUTED_DIR: ${{ inputs.executed-dir }}
+        run: |
+          staging="$RUNNER_TEMP/executed-notebooks"
+          mkdir -p "$staging"
+          cd "$EXECUTED_DIR"
+          if ! find . -name '*.ipynb' -not -path '*/.ipynb_checkpoints/*' | grep -q .; then
+            echo "::error::No executed notebooks in $EXECUTED_DIR"
+            exit 1
+          fi
+          find . -name '*.ipynb' -not -path '*/.ipynb_checkpoints/*' -print0 \
+            | xargs -0 cp --parents -t "$staging"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/executed-notebooks
+          if-no-files-found: error
+
+  alert:
+    needs: execute
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.ref || github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          export TITLE="doc-exec: notebooks failed on $BRANCH"
+          # shellcheck disable=SC2016 # $ENV.TITLE is expanded by jq, not the shell
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == $ENV.TITLE)) | .[0].number // empty')
+          body="Notebook execution failed in $RUN_URL. A charm the notebooks deploy may have changed; update the notebooks."
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi

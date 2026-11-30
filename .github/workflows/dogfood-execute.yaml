@@ -1,0 +1,20 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
+name: Dogfood execute
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  execute:
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/execute-notebooks.yaml
+    with:
+      working-directory: example/docs
+      build-command: >-
+        python3 -m venv .venv && .venv/bin/pip install ../.. &&
+        .venv/bin/sphinx-build -W --keep-going -j auto -b dirhtml . _build
