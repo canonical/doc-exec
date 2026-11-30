@@ -22,7 +22,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # Queued, not cancelled, so an older publish never overwrites a newer one.
+    # Publishes never overlap; the release step skips commits older than the release.
     concurrency:
       group: doc-exec-publish-${{ github.ref }}
       cancel-in-progress: false
@@ -95,6 +95,14 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           tag="doc-exec-${BRANCH//\//-}"
+          if current=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>/dev/null) \
+            && [[ "$current" =~ ^[0-9a-f]{40}$ ]]; then
+            status=$(gh api "repos/$GH_REPO/compare/$current...$GITHUB_SHA" --jq .status)
+            if [[ "$status" != ahead && "$status" != identical ]]; then
+              echo "The release holds $current, which $GITHUB_SHA does not follow; leaving it."
+              exit 0
+            fi
+          fi
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
             --title "Executed notebooks for $BRANCH" \
