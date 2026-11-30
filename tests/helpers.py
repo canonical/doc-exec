@@ -65,11 +65,18 @@ def make_project(
 ) -> Path:
     src = root / "docs"
     src.mkdir()
-    (src / "conf.py").write_text(
+    conf = (
         f"extensions = {list(extensions)!r}\n"
         "exclude_patterns = ['_build', '_dev']\n"
         f"doc_exec_repo = {REPO!r}\n"
     )
+    if "canonical_sphinx" in extensions:
+        # canonical-sphinx mutates these in place; Sphinx's defaults are shared across builds.
+        conf += (
+            "templates_path, html_static_path, html_css_files, html_js_files = [], [], [], []\n"
+            "html_context, html_theme_options = {}, {}\n"
+        )
+    (src / "conf.py").write_text(conf)
     docnames = [rel.removesuffix(".ipynb") for rel in notebooks]
     docnames += [f"page{i}" for i in range(pages)]
     toctree = "\n".join(docnames)
