@@ -15,7 +15,8 @@ they still match the source, and renders them without running anything.
    ```
 
 2. Add `"doc_exec"` to `extensions` in `docs/conf.py`. Do not list `myst_nb`; doc-exec
-   loads it. If the docs branch is not `main`, also set
+   loads it. Set `doc_exec_execute_workflow = "execute_tutorial_notebook.yaml"`, the
+   file name of the execute caller in step 3. If the docs branch is not `main`, also set
    `doc_exec_branch = "<branch>"`.
 
 3. Add two workflows:
@@ -54,9 +55,6 @@ they still match the source, and renders them without running anything.
 
    Keep the workflow tag and the `requirements.txt` tag the same.
 
-   If the execute caller has another file name than `execute-notebooks.yaml`, set
-   `doc_exec_execute_workflow` in `conf.py` to that name.
-
 4. Add notebooks anywhere under `docs/` as `.ipynb` files, without outputs.
 
 ## Workflows
@@ -84,7 +82,7 @@ if the release holds a commit that the pushed commit does not follow.
 
 | Mode | Default when | What it does |
 |---|---|---|
-| `off` | building locally | renders notebooks without outputs and executes nothing |
+| `off` | neither variable is set | renders notebooks without outputs and executes nothing |
 | `rtd` | `READTHEDOCS` is set | renders the published outputs; a notebook that changed renders without outputs |
 | `execute` | set by the execute workflow | executes every notebook, one at a time; the build fails on any error |
 | `release` | never | renders the published outputs for `doc_exec_branch`; fails if a notebook changed |
