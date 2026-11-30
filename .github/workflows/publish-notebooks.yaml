@@ -22,6 +22,10 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Queued, not cancelled, so an older publish never overwrites a newer one.
+    concurrency:
+      group: doc-exec-publish-${{ github.ref }}
+      cancel-in-progress: false
     outputs:
       published: ${{ steps.find.outputs.found }}
     steps:
@@ -44,7 +48,13 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+          read -r head merge < <(gh pr view "$pr" --json headRefOid,mergeCommit \
+            --jq '"\(.headRefOid) \(.mergeCommit.oid // "-")"')
+          if [[ "$merge" != "$GITHUB_SHA" ]]; then
+            echo "PR #$pr was not merged as $GITHUB_SHA; nothing to publish."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
           while :; do
             run=$(gh run list --workflow "$WORKFLOW" --commit "$head" --event pull_request \
