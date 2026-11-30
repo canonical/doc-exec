@@ -46,6 +46,7 @@ def fetch():
 
 def test_resolve_token():
     assert artifact.resolve_token({"GH_TOKEN": "b"}) == "b"
+    assert artifact.resolve_token({"GH_TOKEN": "b\r\n"}) == "b"
     assert artifact.resolve_token({"GITHUB_TOKEN": "a", "GH_TOKEN": "b"}) == "a"
     with pytest.raises(ExtensionError, match="GITHUB_TOKEN"):
         artifact.resolve_token({})

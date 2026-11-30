@@ -20,7 +20,8 @@ _HEADERS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "20
 
 def resolve_token(environ: Mapping[str, str]) -> str:
     """Return GITHUB_TOKEN or GH_TOKEN, or raise with guidance."""
-    token = environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN")
+    # A stray newline would make http.client echo the token in its error.
+    token = (environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN") or "").strip()
     if not token:
         raise ExtensionError(
             "doc-exec: artifact mode needs a GitHub token that can read Actions. "
