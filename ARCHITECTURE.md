@@ -17,8 +17,9 @@ flowchart LR
   RTD --> JC[(jupyter-cache)] --> NB[myst-nb renders<br/>cached outputs]
 ```
 
-A notebook whose source changed since the outputs were published misses the cache
-and renders without outputs; nothing executes on Read the Docs.
+A notebook whose code cells, kernel or cell metadata changed since the outputs were
+published misses the cache and renders without outputs; prose-only edits keep them.
+Nothing executes on Read the Docs.
 
 ## Modes
 
@@ -50,7 +51,8 @@ and renders without outputs; nothing executes on Read the Docs.
 | `test.yaml` | this repo | ruff and pytest on Sphinx 7.4 and 8, plus the slow fresh-venv test |
 
 Each job requests only the permissions it uses. Publish runs for one branch share the
-concurrency group `doc-exec-publish-<ref>` and never cancel each other.
+concurrency group `doc-exec-publish-<ref>`: a running publish is never cancelled, but a
+pending one can be replaced by a newer run.
 
 ## Contracts
 
@@ -63,9 +65,9 @@ concurrency group `doc-exec-publish-<ref>` and never cancel each other.
 
 ## Decisions
 
-- **Read the Docs fails open.** Any doc-exec error in `rtd` mode is logged, and the
-  notebooks render without outputs. Local `release` and `artifact` previews fail loudly
-  instead.
+- **Read the Docs fails open.** In `rtd` mode, an error while finding, downloading or
+  seeding the published outputs is logged, and the notebooks render without outputs.
+  Local `release` and `artifact` previews fail loudly instead.
 - **Publish trusts only a merged pull request whose merge commit is the pushed commit.**
   It finds the pull request from the commit, or from a `#N` in the commit subject, and
   skips the publish if that pull request was merged as a different commit.
