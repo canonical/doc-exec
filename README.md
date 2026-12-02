@@ -4,6 +4,7 @@ Render CI-executed Jupyter notebooks in Sphinx documentation on Read the Docs.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and
 [CONTRIBUTING.md](CONTRIBUTING.md) to develop it.
+Agents can onboard a charm with [skills/onboard-charm](skills/onboard-charm/SKILL.md).
 
 CI executes every notebook on each pull request. Merging publishes those outputs to
 a GitHub release for the target branch. Read the Docs downloads them, checks that
