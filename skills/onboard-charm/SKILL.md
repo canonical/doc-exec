@@ -11,8 +11,10 @@ pin, is the reference for inputs, modes and configuration:
 https://github.com/canonical/doc-exec/blob/<tag>/README.md. This skill says what to
 change in the charm and in what order.
 
-Use the latest doc-exec tag (`gh release list -R canonical/doc-exec` or
-`git ls-remote --tags https://github.com/canonical/doc-exec`) as `<tag>` everywhere.
+Use the highest `vX.Y.Z` tag from
+`git ls-remote --tags --refs https://github.com/canonical/doc-exec 'v*'` as `<tag>`
+everywhere. doc-exec versions are Git tags, not releases; never pin a `doc-exec-*`
+tag, which is a moving outputs release.
 
 ## 1. Assess
 
@@ -73,7 +75,10 @@ the notebooks need.
 `.github/workflows/publish_tutorial_notebook.yaml` with the two callers from the README
 quick start, pinned to `@<tag>`. Keep the charm's runner if its old workflow used a
 specific one, with `with: runs-on: <runner>`. List every docs branch in the publish
-`branches`.
+`branches`. Delete any other notebook execute or publish workflow found in step 1, or
+remove its notebook jobs if it also runs unrelated ones. If you keep a different
+execute filename, set `doc_exec_execute_workflow` and the publish caller's
+`execute-workflow-file` to it.
 
 **Read the Docs:** nothing to change. `READTHEDOCS` selects `rtd` mode.
 
