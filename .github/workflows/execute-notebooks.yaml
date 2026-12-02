@@ -15,6 +15,9 @@ on:
       build-command:
         type: string
         default: make html
+      setup-command:
+        type: string
+        default: ""
       executed-dir:
         type: string
         default: jupyter_execute
@@ -35,6 +38,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
+
+      - name: Prepare the environment
+        if: inputs.setup-command != ''
+        env:
+          SETUP_COMMAND: ${{ inputs.setup-command }}
+        run: eval "$SETUP_COMMAND"
 
       - name: Build docs and execute notebooks
         working-directory: ${{ inputs.working-directory }}

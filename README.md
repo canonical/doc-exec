@@ -65,6 +65,15 @@ executed notebooks as the `executed-notebooks` artifact. Its `execute` job needs
 pull request it opens an issue or comments on the open one. A reusable workflow's
 jobs can only narrow the caller's permissions, so the caller must grant both.
 
+Set `setup-command` to prepare the runner before the build, for steps a reader of the
+notebook does not run, such as packing the charm. It runs from the repository root:
+
+```yaml
+    uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.0
+    with:
+      setup-command: sudo snap install concierge --classic && sudo concierge prepare -p microk8s
+```
+
 The publish workflow packages the artifact of the merged pull request and replaces
 the branch's release. It publishes only when:
 

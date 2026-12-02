@@ -15,6 +15,8 @@ jobs:
     uses: ./.github/workflows/execute-notebooks.yaml
     with:
       working-directory: example/docs
+      setup-command: touch "$RUNNER_TEMP/doc-exec-setup-ran"
       build-command: >-
+        test -f "$RUNNER_TEMP/doc-exec-setup-ran" &&
         python3 -m venv .venv && .venv/bin/pip install ../.. &&
         .venv/bin/sphinx-build -W --keep-going -j auto -b dirhtml . _build
