@@ -2,6 +2,10 @@
 
 Render CI-executed Jupyter notebooks in Sphinx documentation on Read the Docs.
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and
+[CONTRIBUTING.md](CONTRIBUTING.md) to develop it.
+Agents can onboard a charm with [skills/onboard-charm](skills/onboard-charm/SKILL.md).
+
 CI executes every notebook on each pull request. Merging publishes those outputs to
 a GitHub release for the target branch. Read the Docs downloads them, checks that
 they still match the source, and renders them without running anything.
@@ -65,6 +69,15 @@ executed notebooks as the `executed-notebooks` artifact. Its `execute` job needs
 pull request it opens an issue or comments on the open one. A reusable workflow's
 jobs can only narrow the caller's permissions, so the caller must grant both.
 
+Set `setup-command` to prepare the runner before the build, for steps a reader of the
+notebook does not run, such as packing the charm. It runs from the repository root:
+
+```yaml
+    uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.0
+    with:
+      setup-command: sudo snap install concierge --classic && sudo concierge prepare -p microk8s
+```
+
 The publish workflow packages the artifact of the merged pull request and replaces
 the branch's release. It publishes only when:
 
@@ -127,7 +140,9 @@ passes `ref: <branch>` to the execute workflow.
 
 doc-exec sets `nb_execution_timeout = 3600`, `nb_execution_raise_on_error`,
 `nb_execution_show_tb` and `nb_merge_streams` unless `conf.py` already sets them to
-something other than myst-nb's default.
+something other than myst-nb's default. In `execute` mode it also sets
+`llms_txt_enabled = False` when sphinx-llm is loaded, because sphinx-llm's markdown
+sub-build would run every notebook again.
 
 ## Limitations
 

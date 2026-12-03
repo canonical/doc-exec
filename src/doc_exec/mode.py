@@ -39,3 +39,6 @@ def apply_config(config: Any, mode: str) -> None:
     for name, (default, value) in MYST_NB_SETTINGS.items():
         if getattr(config, name) == default:
             setattr(config, name, value)
+    if mode == "execute" and hasattr(config, "llms_txt_enabled"):
+        # sphinx-llm's markdown sub-build would execute every notebook a second time.
+        config.llms_txt_enabled = False

@@ -1,0 +1,189 @@
+---
+name: onboard-charm
+description: Use when adding CI-executed Jupyter notebooks to a charm's Sphinx documentation with doc-exec, when migrating a charm's own notebook execute/publish tooling to doc-exec, or when turning a charm tutorial with terminal blocks into an executed notebook.
+---
+
+# Onboard a charm to doc-exec
+
+doc-exec runs a charm's documentation notebooks in CI, publishes the outputs to a
+GitHub release, and renders them on Read the Docs. The doc-exec README, at the tag you
+pin, is the reference for inputs, modes and configuration:
+https://github.com/canonical/doc-exec/blob/<tag>/README.md. This skill says what to
+change in the charm and in what order.
+
+Use the highest `vX.Y.Z` tag from
+`git ls-remote --tags --refs https://github.com/canonical/doc-exec 'v*'` as `<tag>`
+everywhere. doc-exec versions are Git tags, not releases; never pin a `doc-exec-*`
+tag, which is a moving outputs release.
+
+## 1. Assess
+
+From the charm repository root:
+
+```bash
+ls docs/Makefile docs/conf.py docs/requirements.txt .readthedocs.yaml
+find docs -name '*.ipynb' -not -path '*/.venv/*' -not -path '*/jupyter_execute/*' -not -path '*/.jupyter_cache/*'
+ls docs/_extensions 2>/dev/null
+grep -iln 'ipynb\|jupyter\|notebook' .github/workflows/*
+grep -n 'with-exec\|with-artifact\|nb_execution_mode\|SPHINX_AUTOBUILD_OPTS ?=' docs/Makefile
+gh release list --limit 20
+```
+
+Stop and ask the user if `docs/Makefile` or `docs/conf.py` is missing; doc-exec
+expects the Canonical Sphinx starter pack layout.
+
+Pick a path:
+
+- **Migrate:** the charm already executes notebooks with its own tooling, for example
+  notebook workflows, `docs/_extensions` that fetch or cache notebooks, `*-with-exec`
+  or `*-with-artifact` Make targets, or a `docs-latest`-style release.
+- **Fresh:** no notebooks yet. Ask the user which tutorial to convert.
+
+## 2. Wire up (both paths)
+
+**`docs/requirements.txt`:** add
+`doc-exec @ git+https://github.com/canonical/doc-exec@<tag>`. Remove `myst-nb` and
+`jupyter-cache` lines; doc-exec pins compatible versions. Keep other kernel packages
+the notebooks need.
+
+**`docs/conf.py`:**
+
+- Add `"doc_exec"` to `extensions`. Remove `"myst_nb"` if listed; doc-exec loads it,
+  including the workaround needed with `canonical_sphinx`.
+- Set `doc_exec_execute_workflow = "execute_tutorial_notebook.yaml"`. On a docs branch
+  other than `main`, also set `doc_exec_branch`.
+- Delete any `setup()` code that patches `myst_parser` or calls
+  `app.setup_extension("myst_nb")`. Keep the rest of `setup()`; delete the function if
+  nothing is left.
+- Delete `nb_execution_mode`; doc-exec sets it per mode. Delete
+  `nb_execution_timeout = 3600`, `nb_execution_raise_on_error = True`,
+  `nb_execution_show_tb = True` and `nb_merge_streams = True`; doc-exec sets these.
+  Keep other `nb_*` settings, and a timeout above 3600.
+- `exclude_patterns` entries for `jupyter_execute` and `.jupyter_cache` can go;
+  doc-exec adds them. No `.gitignore` entries are needed either; doc-exec writes a
+  `.gitignore` inside both directories. Leave existing entries.
+
+**`docs/Makefile`:**
+
+- Remove every `-D nb_execution_mode=…`. doc-exec overrides it, so it only misleads.
+- Make `SPHINX_AUTOBUILD_OPTS ?=` include
+  `--ignore jupyter_execute --ignore .jupyter_cache`, or `make run` rebuilds in a loop.
+  The Makefile comes from the Copier template; append the two options to the existing
+  value and leave its other options, so the next template sync has a small diff.
+
+**Workflows:** create or replace `.github/workflows/execute_tutorial_notebook.yaml` and
+`.github/workflows/publish_tutorial_notebook.yaml` with the two callers from the README
+quick start, pinned to `@<tag>`. If the old execute workflow used a specific runner,
+pass it to the execute caller with `with: runs-on: <runner>`; publish has no such
+input. List every docs branch in the publish
+`branches`. Delete any other notebook execute or publish workflow found in step 1, or
+remove its notebook jobs if it also runs unrelated ones. If you keep a different
+execute filename, set `doc_exec_execute_workflow` and the publish caller's
+`execute-workflow-file` to it.
+
+**Read the Docs:** nothing to change. `READTHEDOCS` selects `rtd` mode.
+
+**Check the notebooks:** for every notebook, existing or newly written:
+
+- Committed with outputs cleared. Check with:
+  `python3 -c 'import json,sys; nb=json.load(open(sys.argv[1])); print(sum(len(c.get("outputs",[])) for c in nb["cells"]))' docs/<notebook>.ipynb`
+  and expect `0`.
+- No notebook-level `metadata.mystnb.execution_*` keys. The execute build rejects them;
+  remove any that exist and never add them.
+- No real credentials, tokens or hostnames. Read the existing notebooks for them. A
+  notebook must never use real credentials or reach real infrastructure. CI publishes
+  executed outputs as-is in a public release, and `remove-output` only hides rendering.
+  Credentials generated by the throwaway CI deployment, for example an initial admin
+  password, are harmless and may print.
+
+## 3. Migrate (migrate path only)
+
+- Delete the old notebook extensions from `docs/_extensions` and from `extensions`,
+  the `sys.path` insert for that directory if nothing else uses it, imports left unused,
+  and unit tests that import the removed modules (`git grep <module> -- tests`).
+- Delete Make targets that only existed for notebooks (`html-with-exec`,
+  `serve-with-exec`, `html-with-artifact`, `serve-with-artifact` and similar) and their
+  help lines. `make html DOC_EXEC_MODE=execute` and `DOC_EXEC_MODE=release` replace them.
+  Update docs that name the removed targets (`git grep 'with-exec\|with-artifact'`),
+  and add a changelog entry if the repository keeps one.
+- Keep `clean-doc` removing `jupyter_execute` and `.jupyter_cache`.
+- Do not delete the old release (for example `docs-latest`). List it in the pull request
+  checklist for a maintainer to delete after the first publish succeeds.
+
+## 4. Convert (fresh path only)
+
+Turn the chosen tutorial into `docs/<same path>.ipynb` with a bash kernel
+(`"kernelspec": {"name": "bash", "display_name": "Bash", "language": "bash"}`), and
+delete the old `.md`/`.rst` file so the toctree entry resolves to the notebook.
+
+- Prose becomes Markdown cells, unchanged.
+- Each command from a `{terminal}` or console block becomes its own code cell. bash
+  reports only the last command's exit status in a cell; chain with `&&` when commands
+  must share a cell.
+- Replace "wait until active" instructions with
+  `juju wait-for application <app> --query='status=="active"' --timeout 20m`.
+- Tag cells that cannot run in CI with `skip-execution` (interactive shells such as
+  `multipass shell`, browser steps). They render without outputs.
+- Use a dedicated Juju model per notebook.
+
+## 5. CI environment
+
+- Setup the reader also does, such as installing concierge as the first tutorial step,
+  stays in the notebook.
+- Setup only CI needs, such as packing the charm, pre-pulling images or installing extra
+  snaps, goes in the execute caller's `setup-command` (doc-exec v0.2.0 or later). It
+  runs from the repository root before the build.
+- Juju plus Kubernetes fits a standard GitHub-hosted runner. Use `runs-on` for anything
+  larger.
+
+## 6. Verify locally
+
+From `docs/`, after `make clean` so the venv picks up the new `requirements.txt`:
+
+```bash
+make html                                  # off mode; must pass with -W
+READTHEDOCS=True READTHEDOCS_VERSION_TYPE=branch READTHEDOCS_GIT_IDENTIFIER=main \
+  make html                                # rtd mode; no release yet, must still pass
+git -C .. status --short                   # only intended changes
+```
+
+canonical-sphinx needs the two extra `READTHEDOCS_*` variables. If a check fails for a
+reason doc-exec did not cause, confirm it fails on the default branch too and report
+it in the pull request instead of fixing it here.
+
+Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
+(it bootstraps Juju); otherwise rely on CI.
+
+## 7. Verify in CI
+
+1. Push a branch and open a draft pull request. The `execute` job of the execute
+   caller must pass.
+2. Download the artifact and check that each notebook has outputs:
+   `gh run download <run-id> --name executed-notebooks --dir /tmp/nb`.
+3. After merge, check `gh release view doc-exec-<branch>` (the docs branch with `/`
+   replaced by `-`) lists `executed-notebooks.zip` and `commit.txt`, and that
+   `commit.txt` is the merge commit.
+4. In a fresh clone, `make html DOC_EXEC_MODE=release` renders the outputs.
+
+## 8. Hand off
+
+Open the pull request as a draft. Its description lists:
+
+- [ ] Execute caller passed; artifact checked.
+- [ ] `requirements.txt` and both workflow `uses:` lines pin the same doc-exec tag.
+- [ ] Spelling and Vale pass. Check whether the docs lint targets cover `.ipynb`; if
+      they do not, say so in the description.
+- [ ] After the first publish: delete the old release `<name>` (migrate path).
+
+## Gotchas
+
+- Sphinx runs with `-W`; a notebook warning fails the build.
+- Docs lint targets (`vale`, `spelling`) often glob only `*.{md,rst}`, so notebook prose
+  goes unchecked. Look at the Makefile globs and note any gap in the PR description.
+- The PDF build needs the Mermaid CLI (`mmdc`) when the docs use Mermaid; that failure
+  is not doc-exec's.
+- A notebook committed with outputs fails the execute workflow.
+- Merge only after the execute run finishes; publish waits for it up to
+  `wait-timeout` seconds.
+- `.readthedocs.yaml` may cancel pull request builds with no `docs/` changes (exit
+  183). That is expected.
