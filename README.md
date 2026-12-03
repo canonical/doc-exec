@@ -140,7 +140,9 @@ passes `ref: <branch>` to the execute workflow.
 
 doc-exec sets `nb_execution_timeout = 3600`, `nb_execution_raise_on_error`,
 `nb_execution_show_tb` and `nb_merge_streams` unless `conf.py` already sets them to
-something other than myst-nb's default.
+something other than myst-nb's default. In `execute` mode it also sets
+`llms_txt_enabled = False` when sphinx-llm is loaded, because sphinx-llm's markdown
+sub-build would run every notebook again.
 
 ## Limitations
 

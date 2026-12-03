@@ -78,3 +78,16 @@ def test_apply_config_adds_generated_dirs_once():
     config = _config(exclude_patterns=["_build", "jupyter_execute"])
     mode.apply_config(config, "off")
     assert config.exclude_patterns == ["_build", "jupyter_execute", ".jupyter_cache"]
+
+
+@pytest.mark.parametrize(("name", "expected"), [("execute", False), ("rtd", True), ("off", True)])
+def test_apply_config_disables_llms_txt_only_when_executing(name, expected):
+    config = _config(llms_txt_enabled=True)
+    mode.apply_config(config, name)
+    assert config.llms_txt_enabled is expected
+
+
+def test_apply_config_without_sphinx_llm():
+    config = _config()
+    mode.apply_config(config, "execute")
+    assert not hasattr(config, "llms_txt_enabled")
