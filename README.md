@@ -15,7 +15,7 @@ they still match the source, and renders them without running anything.
 1. Add to `docs/requirements.txt`:
 
    ```text
-   doc-exec @ git+https://github.com/canonical/doc-exec@v0.1.0
+   doc-exec @ git+https://github.com/canonical/doc-exec@v0.2.0
    ```
 
 2. Add `"doc_exec"` to `extensions` in `docs/conf.py`. Do not list `myst_nb`; doc-exec
@@ -37,7 +37,7 @@ they still match the source, and renders them without running anything.
        permissions:
          contents: read
          issues: write
-       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.1.0
+       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.0
    ```
 
    ```yaml
@@ -52,7 +52,7 @@ they still match the source, and renders them without running anything.
          contents: write
          actions: read
          pull-requests: read
-       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.1.0
+       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.2.0
        with:
          execute-workflow-file: execute_tutorial_notebook.yaml
    ```
