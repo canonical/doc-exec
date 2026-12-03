@@ -46,7 +46,7 @@ Nothing executes on Read the Docs.
 | Workflow | Trigger in the caller | What it does |
 |---|---|---|
 | `execute-notebooks.yaml` | pull request, schedule, dispatch | runs `setup-command`, then `build-command` with `DOC_EXEC_MODE=execute`; uploads the executed notebooks; outside pull requests, opens or comments on one failure issue per branch |
-| `publish-notebooks.yaml` | push to a docs branch | finds the merged pull request, waits for its execute run, and replaces the branch's release |
+| `publish-notebooks.yaml` | push to a docs branch | finds the merged pull request, checks that merging left its notebooks unchanged, waits for its execute run, and replaces the branch's release |
 | `dogfood-execute.yaml`, `dogfood-publish.yaml` | this repo | run both workflows on `example/docs`; `verify` rebuilds the example in `release` mode |
 | `test.yaml` | this repo | ruff and pytest on Sphinx 7.4 and 8, plus the slow fresh-venv test |
 
@@ -71,6 +71,8 @@ pending one can be replaced by a newer run.
 - **Publish trusts only a merged pull request whose merge commit is the pushed commit.**
   It finds the pull request from the commit, or from a `#N` in the commit subject, and
   skips the publish if that pull request was merged as a different commit.
+- **Publish fails if merging changed a notebook.** The outputs come from the pull
+  request's head, so they would not match a merge commit whose notebooks differ.
 - **The tag lookup proceeds only on HTTP 404.** Any other error stops the publish
   rather than replacing a release it could not read.
 - **A release only moves forward.** Publish skips the replacement unless the pushed

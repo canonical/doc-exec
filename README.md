@@ -15,7 +15,7 @@ they still match the source, and renders them without running anything.
 1. Add to `docs/requirements.txt`:
 
    ```text
-   doc-exec @ git+https://github.com/canonical/doc-exec@v0.1.0
+   doc-exec @ git+https://github.com/canonical/doc-exec@v0.2.0
    ```
 
 2. Add `"doc_exec"` to `extensions` in `docs/conf.py`. Do not list `myst_nb`; doc-exec
@@ -37,7 +37,7 @@ they still match the source, and renders them without running anything.
        permissions:
          contents: read
          issues: write
-       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.1.0
+       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.0
    ```
 
    ```yaml
@@ -52,7 +52,7 @@ they still match the source, and renders them without running anything.
          contents: write
          actions: read
          pull-requests: read
-       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.1.0
+       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.2.0
        with:
          execute-workflow-file: execute_tutorial_notebook.yaml
    ```
@@ -81,8 +81,13 @@ notebook does not run, such as packing the charm. It runs from the repository ro
 The publish workflow packages the artifact of the merged pull request and replaces
 the branch's release. It publishes only when:
 
-- the pushed commit is the merge commit of a merged pull request, and
-- the execute workflow succeeded for that pull request's head commit.
+- the pushed commit is the merge commit of a merged pull request,
+- its notebooks are identical to those at the pull request's head commit, and
+- the execute workflow succeeded for that head commit.
+
+If another pull request changed a notebook after this one branched, the publish fails
+rather than publishing outputs that don't match. Require pull requests to be up to date
+before merging to avoid this.
 
 It waits up to `wait-timeout` seconds (default 900) for the execute run to finish.
 Publish runs for one branch run one at a time. A run does not replace the release

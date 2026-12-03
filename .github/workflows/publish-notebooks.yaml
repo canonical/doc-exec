@@ -55,6 +55,17 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          notebooks() {
+            gh api "repos/$GH_REPO/git/trees/$1?recursive=1" --jq \
+              'if .truncated then error("git tree is truncated") else .tree[] | select(.path | endswith(".ipynb")) | "\(.sha) \(.path)" end'
+          }
+          head_notebooks=$(notebooks "$head")
+          merged_notebooks=$(notebooks "$GITHUB_SHA")
+          if [[ "$head_notebooks" != "$merged_notebooks" ]]; then
+            diff <(echo "$head_notebooks") <(echo "$merged_notebooks") || true
+            echo "::error::Notebooks in $GITHUB_SHA differ from PR #$pr's head $head, so its outputs would not match; nothing published. Merge a pull request that is up to date with $GITHUB_REF_NAME to publish."
+            exit 1
+          fi
           deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
           while :; do
             run=$(gh run list --workflow "$WORKFLOW" --commit "$head" --event pull_request \
