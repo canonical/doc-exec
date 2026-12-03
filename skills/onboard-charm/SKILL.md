@@ -185,5 +185,7 @@ Open the pull request as a draft. Its description lists:
 - A notebook committed with outputs fails the execute workflow.
 - Merge only after the execute run finishes; publish waits for it up to
   `wait-timeout` seconds.
+- Publish fails if the merge changed a notebook, which happens when the pull request was
+  behind a notebook change. Update the branch before merging.
 - `.readthedocs.yaml` may cancel pull request builds with no `docs/` changes (exit
   183). That is expected.

@@ -81,8 +81,13 @@ notebook does not run, such as packing the charm. It runs from the repository ro
 The publish workflow packages the artifact of the merged pull request and replaces
 the branch's release. It publishes only when:
 
-- the pushed commit is the merge commit of a merged pull request, and
-- the execute workflow succeeded for that pull request's head commit.
+- the pushed commit is the merge commit of a merged pull request,
+- its notebooks are identical to those at the pull request's head commit, and
+- the execute workflow succeeded for that head commit.
+
+If another pull request changed a notebook after this one branched, the publish fails
+rather than publishing outputs that don't match. Require pull requests to be up to date
+before merging to avoid this.
 
 It waits up to `wait-timeout` seconds (default 900) for the execute run to finish.
 Publish runs for one branch run one at a time. A run does not replace the release
