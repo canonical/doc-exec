@@ -33,4 +33,4 @@ jobs:
         run: |
           python3 -m venv .venv && .venv/bin/pip install ../..
           .venv/bin/sphinx-build -W --keep-going -b dirhtml . _build
-          grep -q "doc-exec example output" _build/tutorial/index.html
+          grep -q "doc-exec dogfood output" _build/tutorial/index.html
