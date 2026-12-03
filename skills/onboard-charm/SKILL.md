@@ -22,7 +22,7 @@ From the charm repository root:
 
 ```bash
 ls docs/Makefile docs/conf.py docs/requirements.txt .readthedocs.yaml
-find docs -name '*.ipynb' -not -path '*/.venv/*' -not -path '*/jupyter_execute/*'
+find docs -name '*.ipynb' -not -path '*/.venv/*' -not -path '*/jupyter_execute/*' -not -path '*/.jupyter_cache/*'
 ls docs/_extensions 2>/dev/null
 grep -iln 'ipynb\|jupyter\|notebook' .github/workflows/*
 grep -n 'with-exec\|with-artifact\|nb_execution_mode\|SPHINX_AUTOBUILD_OPTS ?=' docs/Makefile
@@ -61,7 +61,7 @@ the notebooks need.
   Keep other `nb_*` settings, and a timeout above 3600.
 - `exclude_patterns` entries for `jupyter_execute` and `.jupyter_cache` can go;
   doc-exec adds them. No `.gitignore` entries are needed either; doc-exec writes a
-  `.gitignore` inside both directories.
+  `.gitignore` inside both directories. Leave existing entries.
 
 **`docs/Makefile`:**
 
@@ -73,8 +73,9 @@ the notebooks need.
 
 **Workflows:** create or replace `.github/workflows/execute_tutorial_notebook.yaml` and
 `.github/workflows/publish_tutorial_notebook.yaml` with the two callers from the README
-quick start, pinned to `@<tag>`. Keep the charm's runner if its old workflow used a
-specific one, with `with: runs-on: <runner>`. List every docs branch in the publish
+quick start, pinned to `@<tag>`. If the old execute workflow used a specific runner,
+pass it to the execute caller with `with: runs-on: <runner>`; publish has no such
+input. List every docs branch in the publish
 `branches`. Delete any other notebook execute or publish workflow found in step 1, or
 remove its notebook jobs if it also runs unrelated ones. If you keep a different
 execute filename, set `doc_exec_execute_workflow` and the publish caller's
@@ -97,10 +98,14 @@ execute filename, set `doc_exec_execute_workflow` and the publish caller's
 
 ## 3. Migrate (migrate path only)
 
-- Delete the old notebook extensions from `docs/_extensions` and from `extensions`.
+- Delete the old notebook extensions from `docs/_extensions` and from `extensions`,
+  the `sys.path` insert for that directory if nothing else uses it, imports left unused,
+  and unit tests that import the removed modules (`git grep <module> -- tests`).
 - Delete Make targets that only existed for notebooks (`html-with-exec`,
   `serve-with-exec`, `html-with-artifact`, `serve-with-artifact` and similar) and their
   help lines. `make html DOC_EXEC_MODE=execute` and `DOC_EXEC_MODE=release` replace them.
+  Update docs that name the removed targets (`git grep 'with-exec\|with-artifact'`),
+  and add a changelog entry if the repository keeps one.
 - Keep `clean-doc` removing `jupyter_execute` and `.jupyter_cache`.
 - Do not delete the old release (for example `docs-latest`). List it in the pull request
   checklist for a maintainer to delete after the first publish succeeds.
@@ -133,13 +138,18 @@ delete the old `.md`/`.rst` file so the toctree entry resolves to the notebook.
 
 ## 6. Verify locally
 
-From `docs/`:
+From `docs/`, after `make clean` so the venv picks up the new `requirements.txt`:
 
 ```bash
 make html                                  # off mode; must pass with -W
-READTHEDOCS=True make html                 # rtd mode; no release yet, must still pass
+READTHEDOCS=True READTHEDOCS_VERSION_TYPE=branch READTHEDOCS_GIT_IDENTIFIER=main \
+  make html                                # rtd mode; no release yet, must still pass
 git -C .. status --short                   # only intended changes
 ```
+
+canonical-sphinx needs the two extra `READTHEDOCS_*` variables. If a check fails for a
+reason doc-exec did not cause, confirm it fails on the default branch too and report
+it in the pull request instead of fixing it here.
 
 Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
 (it bootstraps Juju); otherwise rely on CI.
