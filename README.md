@@ -15,7 +15,7 @@ they still match the source, and renders them without running anything.
 1. Add to `docs/requirements.txt`:
 
    ```text
-   doc-exec @ git+https://github.com/canonical/doc-exec@v0.2.1
+   doc-exec @ git+https://github.com/canonical/doc-exec@v0.3.0
    ```
 
 2. Add `"doc_exec"` to `extensions` in `docs/conf.py`. Do not list `myst_nb`; doc-exec
@@ -37,7 +37,7 @@ they still match the source, and renders them without running anything.
        permissions:
          contents: read
          issues: write
-       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.1
+       uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.3.0
    ```
 
    ```yaml
@@ -52,7 +52,7 @@ they still match the source, and renders them without running anything.
          contents: write
          actions: read
          pull-requests: read
-       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.2.1
+       uses: canonical/doc-exec/.github/workflows/publish-notebooks.yaml@v0.3.0
        with:
          execute-workflow-file: execute_tutorial_notebook.yaml
    ```
@@ -73,7 +73,7 @@ Set `setup-command` to prepare the runner before the build, for steps a reader o
 notebook does not run, such as packing the charm. It runs from the repository root:
 
 ```yaml
-    uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.2.1
+    uses: canonical/doc-exec/.github/workflows/execute-notebooks.yaml@v0.3.0
     with:
       setup-command: sudo snap install concierge --classic && sudo concierge prepare -p microk8s
 ```
@@ -126,6 +126,20 @@ on the command line to avoid a rebuild loop.
 - Do not set `mystnb` `execution_*` metadata in a notebook. doc-exec controls
   execution.
 
+## Output style
+
+So readers copy commands rather than outputs, doc-exec styles rendered notebooks:
+
+- Each cell's output sits in a panel labelled "Output", in smaller text, scrolling
+  after 20 em, with no copy button.
+- Each command in a `bash`, `sh`, `shell` or `zsh` input cell starts with a `$`
+  prompt. Lines that continue a command (after a trailing `\`, `|`, `&&` or `||`,
+  inside an open quote, or inside a heredoc) get none. The prompt is drawn by CSS,
+  so neither the copy button nor a text selection copies it. Lines inside a loop
+  or other compound command each get a prompt.
+
+Set `doc_exec_output_style = False` to turn both off.
+
 ## Branches and tracks
 
 Each branch that publishes has its own release, `doc-exec-<branch>` with `/` replaced
@@ -142,6 +156,7 @@ passes `ref: <branch>` to the execute workflow.
 | `doc_exec_branch` | `"main"` | branch whose release pull request builds and previews use |
 | `doc_exec_wait_timeout` | `180` | seconds an RTD branch build waits for that branch's release to reach the build's commit |
 | `doc_exec_execute_workflow` | `"execute-notebooks.yaml"` | execute caller file name, for `artifact` mode |
+| `doc_exec_output_style` | `True` | style outputs and add command prompts; see [Output style](#output-style) |
 
 doc-exec sets `nb_execution_timeout = 3600`, `nb_execution_raise_on_error`,
 `nb_execution_show_tb` and `nb_merge_streams` unless `conf.py` already sets them to
