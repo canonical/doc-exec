@@ -1,6 +1,6 @@
 [project]
 name = "doc-exec"
-version = "0.2.0"
+version = "0.2.1"
 description = "Render CI-executed Jupyter notebooks in Sphinx docs on Read the Docs"
 readme = "README.md"
 license = "Apache-2.0"
