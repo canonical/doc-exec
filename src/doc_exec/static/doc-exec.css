@@ -1,8 +1,9 @@
 /* doc-exec: tell notebook outputs apart from the commands a reader copies. */
 
+/* Side padding lives on the children: Furo zeroes it on [role="main"] .container. */
 .cell_output {
   margin-top: 0.5em;
-  padding: 0.4em 0.75em 0.6em;
+  padding: 0.4em 0 0;
   border-left: 3px solid var(--color-foreground-border, #878787);
   border-radius: 0 0.2em 0.2em 0;
   background: var(--color-background-secondary, #f8f9fb);
@@ -11,7 +12,7 @@
 .cell_output::before {
   content: "Output";
   display: block;
-  margin-bottom: 0.25em;
+  margin: 0 0.875rem 0.25em;
   color: var(--color-foreground-muted, #6b6f76);
   font-size: 0.75em;
   font-weight: 600;
@@ -20,7 +21,8 @@
   user-select: none;
 }
 
-.cell_output .output,
+/* The doubled class outranks myst-nb's .cell_output .output.stream margin. */
+.cell_output .output.output,
 .cell_output div.highlight,
 .cell_output pre {
   margin: 0;
@@ -28,14 +30,11 @@
   background: transparent !important;
 }
 
-.cell_output .output + .output {
-  margin-top: 0.5em;
-}
-
+/* Padding inside the pre keeps a horizontal scrollbar at the panel's bottom edge. */
 .cell_output pre {
   max-height: 20em;
   overflow: auto;
-  padding: 0;
+  padding: 0 0.875rem 0.625rem;
   font-size: 0.85em;
 }
 
