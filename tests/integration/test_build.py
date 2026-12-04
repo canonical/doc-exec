@@ -7,7 +7,7 @@ import myst_nb.core.execute.cache as myst_cache
 import pytest
 from helpers import REPO, build, executed_copy, make_notebook, make_project, page, zip_bytes
 
-from doc_exec import release
+from doc_exec import prompts, release
 
 # Parallel in-process builds fork while the http_server thread is running.
 pytestmark = pytest.mark.filterwarnings(
@@ -208,3 +208,23 @@ def test_execute_mode_rejects_stored_outputs(tmp_path, monkeypatch, capsys):
     src = make_project(tmp_path, {"tutorial.ipynb": executed_copy(tutorial(), "stale\n")})
     assert build(src) != 0
     assert "clear its stored outputs" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("extensions", [("doc_exec",), ("doc_exec", "canonical_sphinx")])
+def test_output_style_is_on_by_default(tmp_path, kernel_starts, extensions):
+    nb = make_notebook("ls\npwd", title="Tutorial", kernel="bash")
+    src = make_project(tmp_path, {"tutorial.ipynb": nb}, extensions=extensions)
+    assert build(src) == 0
+    html = page(src, "tutorial")
+    assert "_static/doc-exec.css" in html
+    assert html.count(prompts.PROMPT) == 2
+    assert (src / "_build" / "_static" / "doc-exec.css").exists()
+
+
+def test_output_style_can_be_turned_off(tmp_path, kernel_starts):
+    nb = make_notebook("ls\npwd", title="Tutorial", kernel="bash")
+    src = make_project(tmp_path, {"tutorial.ipynb": nb})
+    assert build(src, "-D", "doc_exec_output_style=0") == 0
+    html = page(src, "tutorial")
+    assert "doc-exec.css" not in html
+    assert prompts.PROMPT not in html
