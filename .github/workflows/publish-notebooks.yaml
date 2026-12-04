@@ -22,6 +22,10 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
     # Publishes never overlap; the release step skips commits older than the release.
     concurrency:
       group: doc-exec-publish-${{ github.ref }}
@@ -37,8 +41,9 @@ jobs:
           WORKFLOW: ${{ inputs.execute-workflow-file }}
           WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
         run: |
+          # shellcheck disable=SC2016 # $ENV.GITHUB_SHA is expanded by jq, not the shell
           pr=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" \
-            --jq 'map(select(.merged_at != null)) | .[0].number // empty')
+            --jq 'map(select(.merged_at != null and .merge_commit_sha == $ENV.GITHUB_SHA)) | .[0].number // empty')
           if [[ -z "$pr" ]]; then
             subject=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.commit.message | split("\n")[0]')
             pr=$(grep -oP '#\K\d+' <<<"$subject" | tail -1 || true)
