@@ -130,8 +130,8 @@ on the command line to avoid a rebuild loop.
 
 So readers copy commands rather than outputs, doc-exec styles rendered notebooks:
 
-- Each cell's output sits in a panel labelled "Output", in smaller text, scrolling
-  after 20 em, with no copy button.
+- Each cell's output sits in a box titled "Output", drawn like a theme admonition
+  such as a note, in smaller text, scrolling after 20 em, with no copy button.
 - Each command in a `bash`, `sh`, `shell` or `zsh` input cell starts with a `$`
   prompt. Lines that continue a command (after a trailing `\`, `|`, `&&` or `||`,
   inside an open quote, or inside a heredoc) get none. The prompt is drawn by CSS,
