@@ -55,6 +55,20 @@
   font-size: 0.85em;
 }
 
+/* HTML and image outputs have no pre to pad or scroll them. */
+.cell_output > :not([class*="highlight-"]) {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0 0.875rem 0.625rem;
+}
+
+@media print {
+  .cell_output pre {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 .cell_output button.copybtn {
   display: none;
 }
