@@ -64,3 +64,31 @@
   color: var(--color-foreground-muted, #6b6f76);
   user-select: none;
 }
+
+/* Ulwazi (.l-docs): drawn like a Vanilla p-notification, which is how it renders a note.
+   The 2px offsets make up for the left border being wider than the note's. */
+.l-docs .cell_output {
+  border: 1px solid var(--vf-color-border-default);
+  border-left: 0.1875rem solid var(--vf-color-border-neutral);
+  box-shadow: none;
+  background: var(--vf-color-background-default);
+  color: var(--vf-color-text-default);
+}
+
+.l-docs .cell_output::before {
+  margin-bottom: 0;
+  padding: 0.5rem 0.5rem 0.5rem calc(3rem - 2px);
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.5rem;
+}
+
+.l-docs .cell_output::after {
+  top: 0.75rem;
+  left: calc(1rem - 2px);
+  background-color: var(--vf-color-border-neutral);
+}
+
+.l-docs .doc-exec-prompt::before {
+  color: var(--vf-color-text-muted);
+}
