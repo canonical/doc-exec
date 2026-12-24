@@ -92,3 +92,9 @@
 .l-docs .doc-exec-prompt::before {
   color: var(--vf-color-text-muted);
 }
+
+/* myst-nb colours inputs from the browser's colour scheme, not the theme's. */
+.l-docs div.cell > div.cell_input {
+  border: none;
+  background: transparent;
+}

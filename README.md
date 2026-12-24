@@ -137,8 +137,10 @@ So readers copy commands rather than outputs, doc-exec styles rendered notebooks
   inside an open quote, or inside a heredoc) get none. The prompt is drawn by CSS,
   so neither the copy button nor a text selection copies it. Lines inside a loop
   or other compound command each get a prompt.
+- Under Ulwazi, input cells look like the theme's other code blocks, so they
+  follow its light and dark themes.
 
-Set `doc_exec_output_style = False` to turn both off.
+Set `doc_exec_output_style = False` to turn all of this off.
 
 ## Branches and tracks
 
