@@ -89,7 +89,7 @@ jobs:
         run: |
           export TITLE="doc-exec: notebooks failed on $BRANCH"
           # shellcheck disable=SC2016 # $ENV.TITLE is expanded by jq, not the shell
-          number=$(gh issue list --state open --limit 200 --json number,title \
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq 'map(select(.title == $ENV.TITLE)) | .[0].number // empty')
           body="Notebook execution failed in $RUN_URL. A charm the notebooks deploy may have changed; update the notebooks."
           if [[ -n "$number" ]]; then
