@@ -19,8 +19,14 @@ _CELL = re.compile(
     re.DOTALL,
 )
 _TAG = re.compile(r"<[^>]*>")
-_HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)(\w+)\2")
-_OPERATORS = ("|", "&&", "||")
+# Quoted text and escapes are matched so that a "#" inside them is not read as a comment.
+_LEXEME = re.compile(
+    r"""(?P<ansi>\$'(?:\\.|[^'\\])*')|'[^']*'|"(?:\\.|[^"\\])*"|\\."""
+    r"""|(?P<comment>(?:^|(?<=[\s;&|()<>]))#[^\n]*)""",
+    re.DOTALL | re.MULTILINE,
+)
+_DELIMITER = re.compile(r"[A-Za-z_][\w.-]*")
+_OPERATORS = ("|", "|&", "&&", "||")
 
 
 def add_prompts(body: str) -> str:
@@ -53,19 +59,45 @@ def _command_starts(texts: list[str]) -> list[bool]:
             continue
         starts.append(not command)
         command += text + "\n"
-        if _incomplete(command):
+        code = _LEXEME.sub(_simplify, command)
+        tokens = _tokens(code)
+        if tokens is None or code.rstrip("\n").endswith("\\"):
             continue
-        if match := _HEREDOC.search(command):
-            heredoc = (match[3], bool(match[1]))
+        if tokens and tokens[-1] in _OPERATORS:
+            continue
+        heredoc = _heredoc(tokens)
         command = ""
     return starts
 
 
-def _incomplete(command: str) -> bool:
-    if command.rstrip("\n").endswith("\\"):
-        return True
+def _simplify(match: re.Match[str]) -> str:
+    """Drop comments, and empty ANSI-C quotes, which shlex cannot read."""
+    if match["comment"]:
+        return ""
+    return "''" if match["ansi"] else match[0]
+
+
+def _tokens(code: str) -> list[str] | None:
+    """Split code into shell tokens, or return None on an unclosed quote."""
+    lexer = shlex.shlex(code, posix=True, punctuation_chars=True)
+    lexer.commenters = ""
     try:
-        tokens = list(shlex.shlex(command, posix=True, punctuation_chars=True))
-    except ValueError:  # an unclosed quote
-        return True
-    return bool(tokens) and tokens[-1] in _OPERATORS
+        return list(lexer)
+    except ValueError:
+        return None
+
+
+def _heredoc(tokens: list[str]) -> tuple[str, bool] | None:
+    """Return the delimiter of a heredoc and whether its lines may be tab-indented."""
+    arithmetic = 0
+    for index, part in enumerate(tokens):
+        arithmetic += part.count("((") - part.count("))")
+        if part != "<<" or arithmetic:
+            continue
+        word = "".join(tokens[index + 1 : index + 2])
+        dash = word.startswith("-")
+        if dash:
+            word = word[1:] or "".join(tokens[index + 2 : index + 3])
+        if _DELIMITER.fullmatch(word):
+            return word, dash
+    return None

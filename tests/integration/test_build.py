@@ -221,6 +221,15 @@ def test_output_style_is_on_by_default(tmp_path, kernel_starts, extensions):
     assert (src / "_build" / "_static" / "doc-exec.css").exists()
 
 
+def test_hidden_input_cells_get_prompts(tmp_path, kernel_starts):
+    nb = make_notebook("ls", title="Tutorial", kernel="bash", tags=("hide-input",))
+    src = make_project(tmp_path, {"tutorial.ipynb": nb})
+    assert build(src) == 0
+    html = page(src, "tutorial")
+    assert "<details" in html
+    assert html.count(prompts.PROMPT) == 1
+
+
 def test_output_style_can_be_turned_off(tmp_path, kernel_starts):
     nb = make_notebook("ls\npwd", title="Tutorial", kernel="bash")
     src = make_project(tmp_path, {"tutorial.ipynb": nb})
