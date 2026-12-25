@@ -1,0 +1,114 @@
+/* doc-exec: tell notebook outputs apart from the commands a reader copies. */
+
+/* Drawn like a Furo admonition, with canonical-sphinx's border. Side padding lives on
+   the children: Furo zeroes it on [role="main"] .container. */
+.cell_output {
+  position: relative;
+  margin-top: 0.5em;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d9d9d9;
+  border-left: 0.2rem solid var(--color-foreground-border, #878787);
+  border-radius: 0;
+  box-shadow: 0 0.2rem 0.5rem rgba(0, 0, 0, 0.05), 0 0 0.0625rem rgba(0, 0, 0, 0.1);
+  background: var(--color-admonition-background, transparent);
+}
+
+.cell_output::before {
+  content: "Output";
+  display: block;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 2rem;
+  font-size: var(--admonition-title-font-size, 0.8125rem);
+  font-weight: 500;
+  line-height: 1.3;
+  user-select: none;
+}
+
+/* Material Design "text-box-outline" icon, from the set Furo's admonition icons use. */
+.cell_output::after {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  left: 0.5rem;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--color-foreground-border, #878787);
+  -webkit-mask: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z"/></svg>') no-repeat;
+  mask: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z"/></svg>') no-repeat;
+}
+
+/* The doubled class outranks myst-nb's .cell_output .output.stream margin. */
+.cell_output .output.output,
+.cell_output div.highlight,
+.cell_output pre {
+  margin: 0;
+  border: none;
+  background: transparent !important;
+}
+
+/* Padding inside the pre keeps a horizontal scrollbar at the panel's bottom edge. */
+.cell_output pre {
+  max-height: 20em;
+  overflow: auto;
+  padding: 0 0.875rem 0.625rem;
+  font-size: 0.85em;
+}
+
+/* HTML and image outputs have no pre to pad or scroll them. */
+.cell_output > :not([class*="highlight-"]) {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0 0.875rem 0.625rem;
+}
+
+@media print {
+  .cell_output pre {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.cell_output button.copybtn {
+  display: none;
+}
+
+.doc-exec-prompt::before {
+  content: "$ ";
+  color: var(--color-foreground-muted, #6b6f76);
+  user-select: none;
+}
+
+/* Ulwazi (.l-docs): drawn like a Vanilla p-notification, which is how it renders a note.
+   The 2px offsets make up for the left border being wider than the note's. */
+.l-docs .cell_output {
+  border: 1px solid var(--vf-color-border-default);
+  border-left: 0.1875rem solid var(--vf-color-border-neutral);
+  box-shadow: none;
+  background: var(--vf-color-background-default);
+  color: var(--vf-color-text-default);
+}
+
+.l-docs .cell_output::before {
+  margin-bottom: 0;
+  padding: 0.5rem 0.5rem 0.5rem calc(3rem - 2px);
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.5rem;
+}
+
+.l-docs .cell_output::after {
+  top: 0.75rem;
+  left: calc(1rem - 2px);
+  background-color: var(--vf-color-border-neutral);
+}
+
+.l-docs .doc-exec-prompt::before {
+  color: var(--vf-color-text-muted);
+}
+
+/* myst-nb colours inputs from the browser's colour scheme, not the theme's. */
+.l-docs div.cell > div.cell_input {
+  border: none;
+  background: transparent;
+}
