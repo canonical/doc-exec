@@ -135,6 +135,10 @@ delete the old `.md`/`.rst` file so the toctree entry resolves to the notebook.
 - Preserve prose and intent, page paths, labels, links, metadata and toctree entries.
   Translate reStructuredText roles and directives to valid MyST; check rendered pages
   and cross-references rather than assuming the source conversion preserved them.
+  In particular, `:::` directives require MyST's `colon_fence` extension; otherwise
+  they can silently render as literal text. Use backtick-fenced directives when that
+  extension is not enabled, with a longer outer fence around nested code blocks, and
+  verify that admonitions actually render as boxes.
 - Check the rendered theme's edit and view-source links. For Ulwazi versions that use
   `default_source_extension`, set `page_source_suffix` to `.ipynb` in an
   `html-page-context` handler for notebook pages; do not change the default for every
