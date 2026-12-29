@@ -170,6 +170,11 @@ delete the old `.md`/`.rst` file so the toctree entry resolves to the notebook.
   runs from the repository root before the build.
 - Check runner architecture, resources, privileges and networking against the tutorial;
   do not assume a standard GitHub-hosted runner can run every Juju/Kubernetes setup.
+- For recurring cluster networking failures, collect safe diagnostics on failure,
+  such as routes and Kubernetes DNS pod, service and endpoint status. Preserve the
+  original build failure exit status and avoid logging credentials. A DNS connection
+  error does not by itself identify whether the cause is cluster readiness, network
+  configuration or an external service.
 
 ## 6. Verify locally
 
