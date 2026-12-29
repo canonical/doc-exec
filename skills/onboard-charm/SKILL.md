@@ -151,8 +151,10 @@ delete the old `.md`/`.rst` file so the toctree entry resolves to the notebook.
   deleting a reader's VM). They render without outputs. Do not skip validation merely
   because it is inconvenient; automate a safe check when possible.
 - Replace example IP addresses with values discovered from the current deployment.
-  Fail on unsuccessful checks, and do not rely on the exit status of the last command
-  in a pipeline to detect an earlier failure.
+  Fail on unsuccessful checks, including absent or null values (for example, use
+  `jq -e`), and enable `pipefail` when an earlier pipeline command must succeed.
+  Add an HTTP or other workload-specific check where it can be run safely, rather than
+  assuming that an active Juju status proves the service works.
 - Use a dedicated Juju model per notebook.
 
 ## 5. CI environment
@@ -178,7 +180,10 @@ git -C .. status --short                   # only intended changes
 
 canonical-sphinx needs the two extra `READTHEDOCS_*` variables. If a check fails for a
 reason doc-exec did not cause, confirm it fails on the default branch too and report
-it in the pull request instead of fixing it here.
+it in the pull request instead of fixing it here. If the theme needs Git history,
+check whether a shallow checkout caused the failure before changing the docs.
+Validate the notebook with `nbformat` and run doc-exec's source preflight from the
+installed version; these checks do not replace a rendered-page or execution review.
 
 Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
 (it bootstraps Juju); otherwise rely on CI.
@@ -186,10 +191,14 @@ Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
 ## 7. Verify in CI
 
 1. Follow repository instructions for committing and pushing; if allowed, open a
-   draft pull request. The `execute` job of the execute caller must pass.
-2. Download the artifact and check that each notebook has outputs:
-   `gh run download <run-id> --name executed-notebooks --dir /tmp/opencode/nb`.
-   Check the outputs for errors, correctness and sensitive data before publication.
+   draft pull request. The `execute` job of the execute caller must pass. Inspect the
+   other PR checks too, including documentation spelling, link and release-note checks;
+   a passing notebook run does not imply that the whole PR is ready.
+2. Download the artifact from the run for the current PR commit:
+    `gh run download <run-id> --name executed-notebooks --dir /tmp/opencode/nb`.
+   Confirm expected code cells ran and deliberately skipped cells did not. Inspect the
+   actual outputs for errors, correctness and sensitive data before publication; a
+   successful job and the presence of outputs alone are not sufficient.
 3. After merge, check `gh release view doc-exec-<branch>` (the docs branch with `/`
    replaced by `-`) lists `executed-notebooks.zip` and `commit.txt`, and that
    `commit.txt` is the merge commit.
@@ -197,7 +206,8 @@ Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
 
 ## 8. Hand off
 
-Open the pull request as a draft. Its description lists:
+Open the pull request as a draft if repository instructions permit; otherwise hand off
+the local changes and any remaining validation to a human. Its description lists:
 
 - [ ] Execute caller passed; artifact checked.
 - [ ] `requirements.txt` and both workflow `uses:` lines pin the same doc-exec tag.
