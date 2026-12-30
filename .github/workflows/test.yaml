@@ -18,8 +18,8 @@ jobs:
       matrix:
         sphinx: ["7.4.*", "8.*"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run --with "sphinx==$SPHINX_VERSION" pytest -v
@@ -29,6 +29,6 @@ jobs:
   slow:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv run pytest -m slow -v
