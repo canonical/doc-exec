@@ -204,10 +204,14 @@ Run `make html DOC_EXEC_MODE=execute` only if this machine can run the tutorial
    other PR checks too, including documentation spelling, link and release-note checks;
    a passing notebook run does not imply that the whole PR is ready.
 2. Download the artifact from the run for the current PR commit:
-    `gh run download <run-id> --name executed-notebooks --dir /tmp/opencode/nb`.
+   `gh run download <run-id> --name executed-notebooks --dir /tmp/opencode/nb`.
    Confirm expected code cells ran and deliberately skipped cells did not. Inspect the
    actual outputs for errors, correctness and sensitive data before publication; a
    successful job and the presence of outputs alone are not sufficient.
+   Build an artifact-mode preview and compare the rendered outputs with the artifact:
+   look for repeated stream output, noisy retries that resemble failures, and status
+   output that contradicts the surrounding prose. Check that any new command-line
+   dependencies are documented for readers, not just installed on the CI runner.
 3. After merge, check `gh release view doc-exec-<branch>` (the docs branch with `/`
    replaced by `-`) lists `executed-notebooks.zip` and `commit.txt`, and that
    `commit.txt` is the merge commit.
